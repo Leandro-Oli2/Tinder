@@ -76,7 +76,6 @@ const register = async () => {
 </script>
 
 <style scoped>
-/* Fundo ocupando a tela inteira */
 .register-container {
   position: fixed;
   top: 0;
@@ -92,7 +91,6 @@ const register = async () => {
   overflow: hidden;
 }
 
-/* Card principal */
 .register-card {
   background: linear-gradient(180deg, #1b0034 0%, #2b004e 100%);
   padding: 2.5rem;
@@ -104,7 +102,6 @@ const register = async () => {
   font-family: "Poppins", sans-serif;
 }
 
-/* Avatar */
 .avatar {
   position: relative;
   width: 100px;
@@ -119,7 +116,6 @@ const register = async () => {
   object-fit: cover;
 }
 
-/* Inputs */
 .input-group {
   text-align: left;
   margin-bottom: 1rem;
@@ -143,7 +139,7 @@ const register = async () => {
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* Botão */
+
 .continue-btn {
   width: 100%;
   margin-top: 1rem;
@@ -161,7 +157,6 @@ const register = async () => {
   box-shadow: 0 0 15px #ff2a6d;
 }
 
-/* Texto inferior */
 .bottom-text {
   margin-top: 1rem;
   font-size: 0.9rem;

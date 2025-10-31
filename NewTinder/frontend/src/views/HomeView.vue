@@ -12,14 +12,13 @@
       </div>
     </header>
 
-
     <section class="card-wrap" v-if="currentUser">
       <div class="stack-bg"></div>
       <div class="card">
         <button class="mini-btn">⌖</button>
 
         <div class="card-media">
-          <img :src="currentUser.photoUrl || fallback" alt="" />
+          <img :src="currentUser.photoUrl || fallback" alt="profile" />
         </div>
 
         <div class="card-footer">
@@ -54,46 +53,61 @@
       </button>
     </section>
 
-
     <nav class="bottom-nav">
-    <button
-      class="tab"
-      :class="{ active: $route.path === '/home' }"
-      @click="$router.push('/home')"
-    >
-      🏠
-    </button>
+      <button
+        class="tab"
+        :class="{ active: $route.path === '/home' }"
+        @click="$router.push('/home')"
+      >
+        🏠
+      </button>
 
-    <button
-      class="tab"
-      :class="{ active: $route.path === '/matches' }"
-      @click="$router.push('/matches')"
-    >
-      💬
-    </button>
-  </nav>
+      <button
+        class="tab"
+        :class="{ active: $route.path === '/matches' }"
+        @click="$router.push('/matches')"
+      >
+        💬
+      </button>
+    </nav>
+
+    <MatchModal
+      :show="showMatch"
+      :partnerName="lastLikedName"
+      @close="showMatch = false"
+      @go-chat="goToMatches"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { useRouter } from "vue-router";           
+import { useRouter } from "vue-router";
 import api from "../api/api";
 import { useAuthStore } from "../stores/auth";
+import MatchModal from "../components/MatchModal.vue";
 
-const router = useRouter();                      
+const router = useRouter();
 const auth = useAuthStore();
+
 const users = ref([]);
 const index = ref(0);
 const fallback = "https://i.pravatar.cc/400?img=12";
 
+const showMatch = ref(false);
+const lastLikedName = ref("");
+
 const currentUser = computed(() => users.value[index.value] || null);
 
 onMounted(async () => {
-  const res = await api.get("/users", {
-    headers: { Authorization: `Bearer ${auth.token}` },
-  });
-  users.value = res.data || [];
+  try {
+    const res = await api.get("/users", {
+      headers: { Authorization: `Bearer ${auth.token}` },
+    });
+    users.value = res.data || [];
+  } catch {
+    router.replace("/login");
+  }
 });
 
 const nextCard = () => {
@@ -111,25 +125,46 @@ const like = async () => {
       { toUserId: currentUser.value._id },
       { headers: { Authorization: `Bearer ${auth.token}` } }
     );
+
+    lastLikedName.value = currentUser.value.name || "Your Match";
+
     if (res.data?.match) {
-      alert("🎉 It's a Match!");
-    } else {
-      alert("Liked 💖");
+      showMatch.value = true;
     }
     nextCard();
-  } catch (e) {
+  } catch {
     alert("Erro ao curtir");
   }
 };
 
 const superLike = async () => {
-  alert("❤️ Superlike enviado!");
+  if (!currentUser.value) return;
+
+  try {
+    await api.post(
+      "/swipes",
+      { toUserId: currentUser.value._id }, 
+      { headers: { Authorization: `Bearer ${auth.token}` } }
+    );
+
+    alert("❤️ Superlike enviado!");
+    nextCard();
+  } catch (e) {
+    console.error("SuperLike erro:", e.response?.data || e.message);
+    alert("Erro ao enviar superlike");
+    nextCard();
+  }
 };
 
 
 const handleLogout = () => {
-  auth.logout();         
-  router.replace("/login");   
+  auth.logout();
+  router.replace("/login");
+};
+
+const goToMatches = () => {
+  showMatch.value = false;
+  router.push("/matches");
 };
 </script>
 
@@ -143,7 +178,6 @@ const handleLogout = () => {
   color: #fff;
   font-family: "Poppins", sans-serif;
 }
-
 
 .topbar {
   display: flex;
@@ -162,24 +196,19 @@ const handleLogout = () => {
 .icon {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #fff; border-radius: 12px; padding: 6px 10px; cursor: pointer;
+  color:#fff; border-radius:12px; padding:6px 10px; cursor:pointer;
 }
-
 .logout-btn {
   background: linear-gradient(145deg, #ff3b3b, #c30000);
-  border: none;
-  color: #fff;
-  border-radius: 12px;
-  padding: 6px 10px;
-  cursor: pointer;
-  box-shadow: 0 0 10px rgba(255, 59, 59, 0.35);
+  border: none; color:#fff; border-radius:12px; padding:6px 10px;
+  cursor: pointer; box-shadow: 0 0 10px rgba(255,59,59,.35);
 }
 
 .card-wrap { position: relative; display: grid; place-items: center; padding: 6px 16px 0; }
 .stack-bg {
   position: absolute; width: 86%; height: 66%; border-radius: 24px;
   background: rgba(162, 81, 255, 0.25);
-  filter: blur(0.5px);
+  filter: blur(.5px);
   transform: translateY(12px) scale(0.98);
 }
 .card {
@@ -195,22 +224,22 @@ const handleLogout = () => {
 .card-media { position: absolute; inset: 0 0 120px 0; overflow: hidden; }
 .card-media img { width: 100%; height: 100%; object-fit: cover; }
 .card-footer {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 120px;
-  display: flex; align-items: center; gap: 12px; padding: 14px;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(10,0,25,0.85) 25%, rgba(10,0,25,0.95) 100%);
+  position: absolute; left:0; right:0; bottom:0; height:120px;
+  display:flex; align-items:center; gap:12px; padding:14px;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(10,0,25,.85) 25%, rgba(10,0,25,.95) 100%);
 }
 .avatar {
   width: 44px; height: 44px; border-radius: 50%;
-  border: 3px solid rgba(255,255,255,0.85);
+  border: 3px solid rgba(255,255,255,.85);
   background: radial-gradient(circle at 30% 30%, #7533ff, #3a0c6d);
 }
 .info h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
-.info p { margin: 2px 0 6px; opacity: 0.75; font-size: 0.85rem; }
+.info p { margin: 2px 0 6px; opacity: .75; font-size: .85rem; }
 .dots { display: flex; gap: 6px; }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: 0.35; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .35; }
 .chat {
-  margin-left: auto; background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 12px; padding: 8px 10px; cursor: pointer;
+  margin-left: auto; background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.2); color:#fff; border-radius: 12px; padding: 8px 10px; cursor: pointer;
 }
 
 .actions{
@@ -236,7 +265,6 @@ const handleLogout = () => {
   background: radial-gradient(circle at top left, #ff9b00, #ff4500);
   box-shadow: 0 0 20px rgba(255,150,60,.5);
 }
-
 .btn-icon{ width:32px; height:32px; object-fit:contain; filter: drop-shadow(0 0 5px rgba(255,255,255,.35)); transition: transform .15s ease; }
 .btn-icon.big{ width:40px; height:40px; }
 .act:active .btn-icon{ transform: scale(.9); }
@@ -246,7 +274,6 @@ const handleLogout = () => {
   padding: 10px 12px 16px; border-top: 1px solid rgba(255,255,255,.06);
 }
 .tab{ background:transparent; color:#fff; opacity:.75; border:none; cursor:pointer; font-size:18px; }
-.tab.center{ background: linear-gradient(90deg, #ff2a6d, #ff6a00); color:#fff; width:48px; height:48px; border-radius:12px; }
 .tab.active{ opacity:1 }
 
 .empty{ display:grid; place-items:center; padding:32px; opacity:.8; }
